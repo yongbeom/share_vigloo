@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vigloo AI Agent 학습 가이드</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --primary: #5b4cdb;
+    --primary-light: #7c6fe6;
+    --primary-bg: #eeedf8;
+    --bg: #f4f3ff;
+    --white: #ffffff;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-600: #4b5563;
+    --gray-700: #374151;
+    --gray-800: #1f2937;
+    --gray-900: #111827;
+    --green: #10b981;
+    --green-bg: #ecfdf5;
+    --orange: #f59e0b;
+    --orange-bg: #fffbeb;
+    --blue: #3b82f6;
+    --blue-bg: #eff6ff;
+    --red: #ef4444;
+    --red-bg: #fef2f2;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05);
+    --shadow-lg: 0 10px 25px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04);
+  }
+
+  body {
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--gray-800);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--gray-200);
+    padding: 0 32px;
+  }
+  nav .nav-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: flex; align-items: center; gap: 28px;
+    height: 56px; font-size: 14px; font-weight: 500;
+  }
+  nav .logo {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 700; font-size: 16px; color: var(--gray-900);
+    text-decoration: none; margin-right: 8px;
+  }
+  nav .logo .logo-icon {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px;
+  }
+  nav a {
+    color: var(--gray-500); text-decoration: none;
+    padding: 6px 14px; border-radius: 8px;
+    transition: all .2s;
+  }
+  nav a:hover { color: var(--gray-800); background: var(--gray-100); }
+  nav a.active {
+    color: #fff; background: var(--primary);
+    font-weight: 600;
+  }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    padding: 80px 24px 48px;
+  }
+  .hero-icon {
+    width: 64px; height: 64px; border-radius: 18px;
+    background: var(--primary); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 28px; margin-bottom: 20px;
+    box-shadow: 0 8px 24px rgba(91,76,219,0.3);
+  }
+  .hero h1 {
+    font-size: 36px; font-weight: 800; color: var(--gray-900);
+    margin-bottom: 12px; letter-spacing: -0.5px;
+  }
+  .hero p {
+    font-size: 16px; color: var(--gray-500);
+    max-width: 440px; margin: 0 auto; line-height: 1.8;
+  }
+
+  /* PHASE CARDS (landing) */
+  .phase-cards {
+    display: flex; gap: 20px; justify-content: center;
+    padding: 24px 24px 64px;
+    max-width: 800px; margin: 0 auto;
+  }
+  .phase-card {
+    flex: 1; max-width: 340px;
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 40px 28px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .25s;
+    text-decoration: none; color: inherit;
+  }
+  .phase-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--primary-light);
+  }
+  .phase-card .card-emoji { font-size: 40px; margin-bottom: 16px; }
+  .phase-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--gray-900); }
+  .phase-card p { font-size: 13px; color: var(--gray-500); line-height: 1.7; }
+
+  /* SECTION */
+  .section {
+    max-width: 900px; margin: 0 auto;
+    padding: 64px 24px;
+  }
+  .section-header {
+    text-align: center; margin-bottom: 48px;
+  }
+  .section-badge {
+    display: inline-block;
+    padding: 5px 16px; border-radius: 20px;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 14px;
+  }
+  .badge-purple { background: var(--primary-bg); color: var(--primary); }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-orange { background: var(--orange-bg); color: var(--orange); }
+  .section-header h2 {
+    font-size: 28px; font-weight: 800;
+    color: var(--gray-900); margin-bottom: 10px;
+    letter-spacing: -0.3px;
+  }
+  .section-header p {
+    font-size: 15px; color: var(--gray-500);
+    max-width: 520px; margin: 0 auto;
+  }
+
+  /* SESSION CARD */
+  .session-card {
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 32px;
+    margin-bottom: 20px;
+    transition: all .2s;
+  }
+  .session-card:hover {
+    box-shadow: var(--shadow-md);
+  }
+  .session-top {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 16px;
+  }
+  .session-num {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--primary-bg); color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; flex-shrink: 0;
+  }
+  .session-num.green { background: var(--green-bg); color: var(--green); }
+  .session-title {
+    font-size: 18px; font-weight: 700; color: var(--gray-900);
+  }
+  .session-desc {
+    font-size: 14px; color: var(--gray-600);
+    margin-bottom: 18px; line-height: 1.8;
+  }
+
+  /* TAG LIST */
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    padding: 4px 12px; border-radius: 6px;
+    font-size: 12px; font-weight: 500;
+  }
+  .tag-purple { background: var(--primary-bg); color: var(--primary); }
+  .tag-green { background: var(--green-bg); color: var(--green); }
+  .tag-blue { background: var(--blue-bg); color: var(--blue); }
+  .tag-orange { background: var(--orange-bg); color: var(--orange); }
+
+  /* COMPARISON BOX */
+  .compare-box {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+    margin: 24px 0;
+  }
+  .compare-side {
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    padding: 24px;
+  }
+  .compare-side.bad { border-left: 3px solid var(--red); }
+  .compare-side.good { border-left: 3px solid var(--green); }
+  .compare-label {
+    font-size: 12px; font-weight: 700;
+    margin-bottom: 12px; letter-spacing: 0.5px;
+  }
+  .compare-label.red { color: var(--red); }
+  .compare-label.green { color: var(--green); }
+  .compare-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 13px; color: var(--gray-600);
+    margin-bottom: 8px; line-height: 1.6;
+  }
+  .compare-item .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    margin-top: 7px; flex-shrink: 0;
+  }
+  .compare-item .dot.red { background: var(--red); }
+  .compare-item .dot.green { background: var(--green); }
+
+  /* HUB DIAGRAM */
+  .hub-diagram {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 40px 0; position: relative;
+  }
+  .hub-center {
+    width: 90px; height: 90px; border-radius: 50%;
+    background: var(--primary);
+    color: #fff; font-weight: 700; font-size: 13px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    box-shadow: 0 8px 24px rgba(91,76,219,0.3);
+    z-index: 2; line-height: 1.4;
+  }
+  .hub-nodes {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    justify-content: center;
+    max-width: 500px; margin-top: 24px;
+  }
+  .hub-node {
+    padding: 8px 18px; border-radius: 8px;
+    background: var(--white); border: 1px solid var(--gray-200);
+    font-size: 13px; font-weight: 600; color: var(--gray-700);
+    box-shadow: var(--shadow);
+  }
+
+  /* CHAT DEMO */
+  .chat-demo {
+    max-width: 520px; margin: 32px auto;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .chat-bubble {
+    padding: 14px 18px; border-radius: 14px;
+    font-size: 13px; line-height: 1.7;
+    max-width: 85%; animation: fadeUp .4s ease-out both;
+  }
+  .chat-user {
+    background: var(--primary); color: #fff;
+    align-self: flex-end; border-bottom-right-radius: 4px;
+    font-weight: 500;
+  }
+  .chat-ai {
+    background: var(--white); color: var(--gray-700);
+    border: 1px solid var(--gray-200);
+    align-self: flex-start; border-bottom-left-radius: 4px;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ROLE TABLE */
+  .role-table {
+    width: 100%; border-collapse: separate;
+    border-spacing: 0; margin: 24px 0;
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .role-table th {
+    background: var(--gray-50);
+    padding: 12px 20px; text-align: left;
+    font-size: 12px; font-weight: 700;
+    color: var(--gray-500); letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .role-table td {
+    padding: 14px 20px; font-size: 13px;
+    border-bottom: 1px solid var(--gray-100);
+    color: var(--gray-600); line-height: 1.6;
+  }
+  .role-table tr:last-child td { border-bottom: none; }
+  .role-table .role-name {
+    font-weight: 600; color: var(--gray-800);
+    white-space: nowrap;
+  }
+
+  /* PROMPT FRAMEWORK */
+  .prompt-framework {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    margin: 24px 0;
+  }
+  .prompt-step {
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    padding: 20px;
+  }
+  .prompt-step .step-letter {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--primary); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .prompt-step h4 {
+    font-size: 14px; font-weight: 700;
+    color: var(--gray-800); margin-bottom: 6px;
+  }
+  .prompt-step p {
+    font-size: 12px; color: var(--gray-500); line-height: 1.7;
+  }
+
+  /* CHECKLIST */
+  .checklist {
+    margin: 20px 0;
+  }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 0; font-size: 14px; color: var(--gray-600);
+    line-height: 1.6;
+  }
+  .check-icon {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 11px; margin-top: 2px;
+  }
+  .check-icon.purple { background: var(--primary-bg); color: var(--primary); }
+  .check-icon.green { background: var(--green-bg); color: var(--green); }
+
+  /* TIMELINE */
+  .timeline { margin: 24px 0; }
+  .timeline-item {
+    display: flex; gap: 16px;
+    padding-bottom: 24px;
+    position: relative;
+  }
+  .timeline-item:not(:last-child)::after {
+    content: '';
+    position: absolute; left: 15px; top: 36px;
+    width: 2px; height: calc(100% - 36px);
+    background: var(--gray-200);
+  }
+  .timeline-dot {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--primary-bg); color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 12px; flex-shrink: 0;
+    z-index: 1;
+  }
+  .timeline-content h4 {
+    font-size: 14px; font-weight: 700;
+    color: var(--gray-800); margin-bottom: 4px;
+  }
+  .timeline-content p {
+    font-size: 13px; color: var(--gray-500); line-height: 1.7;
+  }
+
+  /* INFO BOX */
+  .info-box {
+    background: var(--primary-bg);
+    border-radius: var(--radius-sm);
+    padding: 20px 24px;
+    margin: 24px 0;
+    font-size: 13px; color: var(--gray-700);
+    line-height: 1.8;
+  }
+  .info-box strong { color: var(--primary); }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px; background: var(--gray-200);
+    max-width: 900px; margin: 0 auto;
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 40px 24px 60px;
+    font-size: 13px; color: var(--gray-400);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .phase-cards { flex-direction: column; align-items: center; }
+    .compare-box { grid-template-columns: 1fr; }
+    .prompt-framework { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 28px; }
+    .section-header h2 { font-size: 22px; }
+    nav .nav-inner { gap: 12px; font-size: 12px; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a href="#top" class="logo">
+      <div class="logo-icon">V</div>
+      Vigloo
+    </a>
+    <a href="#phase1" class="active">Phase 1</a>
+    <a href="#phase2">Phase 2</a>
+    <a href="#roles">MCP by Role</a>
+    <a href="#schedule">일정</a>
+    <a href="#tips">운영 팁</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero" id="top">
+  <div class="hero-icon">AI</div>
+  <h1>AI Agent 학습 가이드</h1>
+  <p>AI 업무 능력 향상을 위한 단계별 커리큘럼<br>기초부터 시작해서, 나만의 AI 업무 동료를 만들기까지</p>
+</div>
+
+<!-- PHASE CARDS -->
+<div class="phase-cards">
+  <a href="#phase1" class="phase-card">
+    <div class="card-emoji">🧠</div>
+    <h3>Phase 1: 마인드셋 전환</h3>
+    <p>AI 에이전트 개념 이해<br>프롬프트 엔지니어링<br>실무 활용 사례</p>
+  </a>
+  <a href="#phase2" class="phase-card">
+    <div class="card-emoji">🖥️</div>
+    <h3>Phase 2: Claude Desktop 입문</h3>
+    <p>Cowork 사용법<br>파일 & 문서 다루기<br>부서별 MCP 연결</p>
+  </a>
+</div>
+
+<div class="divider"></div>
+
+<!-- ==================== PHASE 1 ==================== -->
+<div class="section" id="phase1">
+  <div class="section-header">
+    <div class="section-badge badge-purple">PHASE 1</div>
+    <h2>마인드셋 전환</h2>
+    <p>"AI는 검색 잘 하는 챗봇"에서<br>"내 업무를 대신 처리해주는 동료"로</p>
+  </div>
+
+  <!-- Session 1 -->
+  <div class="session-card">
+    <div class="session-top">
+      <div class="session-num">1</div>
+      <div class="session-title">AI 챗봇 vs AI 에이전트, 뭐가 다른가</div>
+    </div>
+    <div class="session-desc">
+      "질문에 답하는 AI"와 "일을 해내는 AI"의 근본적 차이를 이해합니다.<br>
+      AI 에이전트의 핵심 구조(LLM + 도구 연결 + 자율 판단)를 쉬운 비유로 설명하고,
+      실제 시연을 통해 체감합니다.
+    </div>
+
+    <div class="compare-box">
+      <div class="compare-side bad">
+        <div class="compare-label red">❌ 기존 방식 (수동)</div>
+        <div class="compare-item"><div class="dot red"></div>Jira 열어서 이슈 검색</div>
+        <div class="compare-item"><div class="dot red"></div>Confluence 열어서 문서 작성</div>
+        <div class="compare-item"><div class="dot red"></div>캘린더 따로, 메일 따로 확인</div>
+        <div class="compare-item"><div class="dot red"></div>키워드 정확하게 기억해야 검색 가능</div>
+        <div class="compare-item"><div class="dot red"></div>도구 간 복사-붙여넣기 반복</div>
+      </div>
+      <div class="compare-side good">
+        <div class="compare-label green">✅ AI 에이전트 방식</div>
+        <div class="compare-item"><div class="dot green"></div>"오늘 내 Jira 이슈 뭐 있어?"</div>
+        <div class="compare-item"><div class="dot green"></div>"이 내용으로 Confluence 문서 만들어줘"</div>
+        <div class="compare-item"><div class="dot green"></div>"이번 주 캘린더 보여줘"</div>
+        <div class="compare-item"><div class="dot green"></div>자연어로 검색 — 키워드 몰라도 OK</div>
+        <div class="compare-item"><div class="dot green"></div>도구 간 자동 연결 (한 문장으로 3가지)</div>
+      </div>
+    </div>
+
+    <!-- Chat Demo -->
+    <div class="chat-demo">
+      <div class="chat-bubble chat-user">"오늘 내 Jira 이슈 뭐 있어?"</div>
+      <div class="chat-bubble chat-ai">PROJ-123 [긴급] 버그 수정, PROJ-124 API 리팩토링... 총 4건이에요.</div>
+      <div class="chat-bubble chat-user">"이번 주 일정도 보여줘"</div>
+      <div class="chat-bubble chat-ai">월요일 10시 스프린트 플래닝, 화요일 2시 디자인 리뷰...</div>
+      <div class="chat-bubble chat-user">"이 내용으로 Confluence 페이지 만들어줘"</div>
+      <div class="chat-bubble chat-ai">새 페이지를 만들었어요! 제목: "API 가이드 v2" 링크: ...</div>
+    </div>
+
+    <div class="tags">
+      <span class="tag tag-purple">AI 에이전트 개념</span>
+      <span class="tag tag-blue">라이브 시연</span>
+      <span class="tag tag-green">Before/After 비교</span>
+    </div>
+  </div>
+
+  <!-- Session 2 -->
+  <div class="session-card">
+    <div class="session-top">
+      <div class="session-num">2</div>
+      <div class="session-title">프롬프트 엔지니어링: 잘 시키는 기술</div>
+    </div>
+    <div class="session-desc">
+      AI에게 효과적으로 지시하는 방법론을 익힙니다.<br>
+      RCOF 프레임워크를 중심으로, "나쁜 프롬프트"와 "좋은 프롬프트"의 차이를 직접 체험합니다.
+    </div>
+
+    <div class="prompt-framework">
+      <div class="prompt-step">
+        <div class="step-letter">R</div>
+        <h4>Role (역할)</h4>
+        <p>"너는 마케팅 카피라이터야"<br>"너는 PM 어시스턴트야"</p>
+      </div>
+      <div class="prompt-step">
+        <div class="step-letter">C</div>
+        <h4>Context (맥락)</h4>
+        <p>"비글루 앱의 신규 구독 기능을<br>홍보하려고 해"</p>
+      </div>
+      <div class="prompt-step">
+        <div class="step-letter">O</div>
+        <h4>Output (결과물)</h4>
+        <p>"인스타그램 광고 카피<br>3개 작성해줘"</p>
+      </div>
+      <div class="prompt-step">
+        <div class="step-letter">F</div>
+        <h4>Format (형식)</h4>
+        <p>"각 카피는 2줄 이내,<br>톤은 친근하게"</p>
+      </div>
+    </div>
+
+    <div class="info-box">
+      <strong>💡 실습:</strong> 각자 업무에서 가장 반복적인 작업 하나를 골라 RCOF로 프롬프트를 작성합니다. 서로의 프롬프트를 비교하고 개선하는 워크숍을 진행합니다.
+    </div>
+
+    <div class="tags">
+      <span class="tag tag-purple">RCOF 프레임워크</span>
+      <span class="tag tag-orange">워크숍</span>
+      <span class="tag tag-blue">실습 중심</span>
+    </div>
+  </div>
+
+  <!-- Session 3 -->
+  <div class="session-card">
+    <div class="session-top">
+      <div class="session-num">3</div>
+      <div class="session-title">실무 활용 사례: "이런 것도 돼?"</div>
+    </div>
+    <div class="session-desc">
+      부서별로 와닿는 실제 활용 사례를 시연합니다.<br>
+      "와, 신기하다"가 아닌 "내 업무에 당장 쓸 수 있겠다"를 목표로 합니다.
+    </div>
+
+    <table class="role-table">
+      <thead>
+        <tr>
+          <th>부서</th>
+          <th>활용 사례</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="role-name">PM / 기획</td>
+          <td>Slack 스레드 → Jira 티켓 자동 생성, 회의록 요약, 스프린트 현황 정리</td>
+        </tr>
+        <tr>
+          <td class="role-name">디자인</td>
+          <td>Figma 컴포넌트 설명 추출, 디자인 스펙 문서화, 에셋 목록 정리</td>
+        </tr>
+        <tr>
+          <td class="role-name">마케팅</td>
+          <td>경쟁사 분석 리포트, A/B 테스트 카피 생성, 퍼포먼스 데이터 요약</td>
+        </tr>
+        <tr>
+          <td class="role-name">운영 / CS</td>
+          <td>FAQ 자동 분류, 고객 피드백 패턴 분석, CS 템플릿 생성</td>
+        </tr>
+        <tr>
+          <td class="role-name">공통</td>
+          <td>이메일 초안, 발표자료 골격, 데이터 정리, 주간 보고서 자동화</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="tags">
+      <span class="tag tag-green">부서별 맞춤</span>
+      <span class="tag tag-blue">라이브 시연</span>
+      <span class="tag tag-purple">실무 적용</span>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ==================== PHASE 2 ==================== -->
+<div class="section" id="phase2">
+  <div class="section-header">
+    <div class="section-badge badge-green">PHASE 2</div>
+    <h2>Claude Desktop (Cowork) 입문</h2>
+    <p>실제 업무 도구를 AI에 연결하고<br>직접 결과물을 만들어봅니다</p>
+  </div>
+
+  <!-- Session 4 -->
+  <div class="session-card">
+    <div class="session-top">
+      <div class="session-num green">4</div>
+      <div class="session-title">Cowork 첫 만남: 설치부터 첫 대화까지</div>
+    </div>
+    <div class="session-desc">
+      전원 동시에 설치 및 세팅을 진행합니다. "AI가 내 컴퓨터 파일에 접근할 수 있다"는 것을 체감하는 것이 핵심입니다.
+    </div>
+
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-dot">1</div>
+        <div class="timeline-content">
+          <h4>설치 & 로그인</h4>
+          <p>Claude Desktop 설치, 계정 세팅, 기본 인터페이스 둘러보기</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot">2</div>
+        <div class="timeline-content">
+          <h4>폴더 연결</h4>
+          <p>워크스페이스 폴더 연결 — AI가 내 파일에 접근하는 순간을 체감</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot">3</div>
+        <div class="timeline-content">
+          <h4>첫 미션 실행</h4>
+          <p>"내 폴더에 있는 파일 목록 정리해줘" — 첫 성공 경험</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot">4</div>
+        <div class="timeline-content">
+          <h4>자유 탐색</h4>
+          <p>각자 궁금한 것을 자유롭게 시도해보는 시간</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tags">
+      <span class="tag tag-green">핸즈온</span>
+      <span class="tag tag-blue">전원 동시 진행</span>
+      <span class="tag tag-orange">설치 가이드</span>
+    </div>
+  </div>
+
+  <!-- Session 5 -->
+  <div class="session-card">
+    <div class="session-top">
+      <div class="session-num green">5</div>
+      <div class="session-title">파일 다루기: 문서 생성과 편집</div>
+    </div>
+    <div class="session-desc">
+      Cowork로 실제 업무 문서를 만들어봅니다. 각자 자기 업무에서 실제로 쓸 문서 하나를 완성하는 것이 목표입니다.
+    </div>
+
+    <div class="compare-box">
+      <div class="compare-side good" style="border-left-color: var(--primary);">
+        <div class="compare-label" style="color: var(--primary);">📄 만들 수 있는 것들</div>
+        <div class="compare-item"><div class="dot green"></div>Word 문서 (회의록, 보고서, 기획안)</div>
+        <div class="compare-item"><div class="dot green"></div>Excel 데이터 정리 및 분석</div>
+        <div class="compare-item"><div class="dot green"></div>PowerPoint 초안 생성</div>
+        <div class="compare-item"><div class="dot green"></div>PDF 읽기 및 요약</div>
+        <div class="compare-item"><div class="dot green"></div>HTML 웹페이지 (이 페이지처럼!)</div>
+      </div>
+      <div class="compare-side good" style="border-left-color: var(--orange);">
+        <div class="compare-label" style="color: var(--orange);">🎯 실습 미션</div>
+        <div class="compare-item"><div class="dot" style="background:var(--orange)"></div>PM: 주간 보고서 템플릿 생성</div>
+        <div class="compare-item"><div class="dot" style="background:var(--orange)"></div>디자인: 디자인 스펙 문서 작성</div>
+        <div class="compare-item"><div class="dot" style="background:var(--orange)"></div>마케팅: 캠페인 분석 리포트</div>
+        <div class="compare-item"><div class="dot" style="background:var(--orange)"></div>운영: CS FAQ 정리 문서</div>
+        <div class="compare-item"><div class="dot" style="background:var(--orange)"></div>공통: 이번 주 업무 정리 PPT</div>
+      </div>
+    </div>
+
+    <div class="tags">
+      <span class="tag tag-green">실습</span>
+      <span class="tag tag-purple">문서 생성</span>
+      <span class="tag tag-blue">부서별 미션</span>
+    </div>
+  </div>
+
+  <!-- Session 6-7 -->
+  <div class="session-card">
+    <div class="session-top">
+      <div class="session-num green">6-7</div>
+      <div class="session-title">부서별 MCP/커넥터 연결 핸즈온</div>
+    </div>
+    <div class="session-desc">
+      업무 도구를 AI에 연결하는 핵심 세션입니다. 먼저 공통 커넥터를 전원이 함께 연결하고, 이후 부서별로 나눠서 추가 연결합니다.
+    </div>
+
+    <!-- Hub Diagram -->
+    <div class="hub-diagram">
+      <div class="hub-center">Claude<br>AI</div>
+      <div class="hub-nodes">
+        <div class="hub-node">💬 Slack</div>
+        <div class="hub-node">📋 Jira</div>
+        <div class="hub-node">📝 Confluence</div>
+        <div class="hub-node">📅 Google Calendar</div>
+        <div class="hub-node">📧 Gmail</div>
+        <div class="hub-node">🎨 Figma</div>
+        <div class="hub-node">🔍 웹 검색</div>
+        <div class="hub-node">📊 스프레드시트</div>
+      </div>
+    </div>
+
+    <div class="tags" style="margin-bottom: 20px;">
+      <span class="tag tag-green">공통 필수</span>
+      <span class="tag tag-purple">부서별 추가</span>
+      <span class="tag tag-orange">미니 실습 포함</span>
+    </div>
+  </div>
+
+  <!-- Session 8 -->
+  <div class="session-card">
+    <div class="session-top">
+      <div class="session-num green">8</div>
+      <div class="session-title">종합 실습: "내 업무 하나를 AI로 자동화하기"</div>
+    </div>
+    <div class="session-desc">
+      Phase 2의 마무리. 각자 자기 업무에서 반복적인 작업 하나를 골라서, 처음부터 끝까지 Cowork로 처리해봅니다.
+    </div>
+
+    <div class="chat-demo">
+      <div class="chat-bubble chat-user">"매주 월요일 스프린트 회의 후 할 일 정리해줘"</div>
+      <div class="chat-bubble chat-ai">이번 스프린트 회의 내용을 정리했습니다. Slack #sprint 채널의 스레드를 분석해서...</div>
+      <div class="chat-bubble chat-user">"이걸로 Jira 티켓도 업데이트해줘"</div>
+      <div class="chat-bubble chat-ai">3개 티켓을 업데이트했어요. PROJ-201 상태를 In Progress로 변경, PROJ-205에 코멘트 추가...</div>
+      <div class="chat-bubble chat-user">"팀 채널에 요약 공유해줘"</div>
+      <div class="chat-bubble chat-ai">#team-update 채널에 스프린트 요약을 보냈습니다!</div>
+    </div>
+
+    <div class="info-box">
+      <strong>🎯 목표:</strong> Slack → Jira → 팀 공유처럼, 여러 도구를 연결하는 워크플로우를 직접 경험합니다. "한 번 말하면 여러 일이 처리된다"는 에이전트의 핵심 가치를 체감하는 것이 이 세션의 핵심입니다.
+    </div>
+
+    <div class="tags">
+      <span class="tag tag-green">종합 프로젝트</span>
+      <span class="tag tag-purple">워크플로우</span>
+      <span class="tag tag-orange">발표 & 공유</span>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ==================== MCP by Role ==================== -->
+<div class="section" id="roles">
+  <div class="section-header">
+    <div class="section-badge badge-orange">MCP SETUP</div>
+    <h2>부서별 MCP/커넥터 가이드</h2>
+    <p>각 부서에서 연결해야 할 도구와<br>활용 시나리오를 정리했습니다</p>
+  </div>
+
+  <table class="role-table">
+    <thead>
+      <tr>
+        <th>부서</th>
+        <th>연결 도구</th>
+        <th>활용 시나리오</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="role-name">전체 공통</td>
+        <td>Slack, Google Calendar, Gmail</td>
+        <td>메시지 검색/발송, 일정 확인/예약, 이메일 검색/초안</td>
+      </tr>
+      <tr>
+        <td class="role-name">PM / 기획</td>
+        <td>+ Jira, Confluence</td>
+        <td>티켓 조회/생성/상태변경, 문서 작성, Slack→Jira 변환</td>
+      </tr>
+      <tr>
+        <td class="role-name">디자인</td>
+        <td>+ Figma, Confluence</td>
+        <td>디자인 컨텍스트 조회, 스펙 문서화, 에셋 관리</td>
+      </tr>
+      <tr>
+        <td class="role-name">마케팅</td>
+        <td>+ 웹 검색, 스프레드시트</td>
+        <td>경쟁사 조사, 트렌드 분석, 데이터 리포트 생성</td>
+      </tr>
+      <tr>
+        <td class="role-name">운영 / CS</td>
+        <td>+ Slack, 스프레드시트</td>
+        <td>피드백 채널 모니터링, CS 데이터 정리, 패턴 분석</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="divider"></div>
+
+<!-- ==================== SCHEDULE ==================== -->
+<div class="section" id="schedule">
+  <div class="section-header">
+    <div class="section-badge badge-purple">SCHEDULE</div>
+    <h2>전체 일정 (안)</h2>
+    <p>총 8회 세션, 각 90분<br>강의 30분 + 실습 60분</p>
+  </div>
+
+  <table class="role-table">
+    <thead>
+      <tr>
+        <th>회차</th>
+        <th>주제</th>
+        <th>형태</th>
+        <th>Phase</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="role-name">1회</td>
+        <td>AI 챗봇 vs AI 에이전트</td>
+        <td>강의 + 시연</td>
+        <td><span class="tag tag-purple">Phase 1</span></td>
+      </tr>
+      <tr>
+        <td class="role-name">2회</td>
+        <td>프롬프트 엔지니어링 (RCOF)</td>
+        <td>강의 + 워크숍</td>
+        <td><span class="tag tag-purple">Phase 1</span></td>
+      </tr>
+      <tr>
+        <td class="role-name">3회</td>
+        <td>실무 활용 사례 시연</td>
+        <td>시연 + Q&A</td>
+        <td><span class="tag tag-purple">Phase 1</span></td>
+      </tr>
+      <tr>
+        <td class="role-name">4회</td>
+        <td>Cowork 설치 & 첫 대화</td>
+        <td>전원 핸즈온</td>
+        <td><span class="tag tag-green">Phase 2</span></td>
+      </tr>
+      <tr>
+        <td class="role-name">5회</td>
+        <td>파일 & 문서 다루기</td>
+        <td>실습</td>
+        <td><span class="tag tag-green">Phase 2</span></td>
+      </tr>
+      <tr>
+        <td class="role-name">6회</td>
+        <td>공통 MCP 연결 (Slack, Calendar, Gmail)</td>
+        <td>전원 핸즈온</td>
+        <td><span class="tag tag-green">Phase 2</span></td>
+      </tr>
+      <tr>
+        <td class="role-name">7회</td>
+        <td>부서별 MCP 추가 연결</td>
+        <td>부서별 핸즈온</td>
+        <td><span class="tag tag-green">Phase 2</span></td>
+      </tr>
+      <tr>
+        <td class="role-name">8회</td>
+        <td>종합 실습: 내 업무 자동화</td>
+        <td>프로젝트 + 발표</td>
+        <td><span class="tag tag-green">Phase 2</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="divider"></div>
+
+<!-- ==================== TIPS ==================== -->
+<div class="section" id="tips">
+  <div class="section-header">
+    <div class="section-badge badge-orange">TIPS</div>
+    <h2>운영 팁</h2>
+    <p>라이브 핸즈온 세션을 성공적으로<br>이끌기 위한 가이드</p>
+  </div>
+
+  <div class="session-card">
+    <div class="session-top">
+      <div class="session-num" style="background:var(--orange-bg);color:var(--orange);">!</div>
+      <div class="session-title">팀원 편차 대응 전략</div>
+    </div>
+    <div class="checklist">
+      <div class="check-item">
+        <div class="check-icon purple">→</div>
+        사전 설문으로 레벨 파악 — Phase 1~2는 전체 필수, 이후 Phase는 선택/심화
+      </div>
+      <div class="check-item">
+        <div class="check-icon purple">→</div>
+        매 세션 "기본 미션"과 "보너스 미션" 이중 구조
+      </div>
+      <div class="check-item">
+        <div class="check-icon purple">→</div>
+        빠른 학습자를 "버디"로 지정하여 느린 학습자와 짝 매칭
+      </div>
+      <div class="check-item">
+        <div class="check-icon purple">→</div>
+        회차당 90분 (강의 30분 + 실습 60분) — 너무 길면 집중력 저하
+      </div>
+    </div>
+  </div>
+
+  <div class="session-card">
+    <div class="session-top">
+      <div class="session-num" style="background:var(--green-bg);color:var(--green);">✓</div>
+      <div class="session-title">사전 준비 체크리스트</div>
+    </div>
+    <div class="checklist">
+      <div class="check-item">
+        <div class="check-icon green">○</div>
+        전원 Claude 계정 세팅 완료
+      </div>
+      <div class="check-item">
+        <div class="check-icon green">○</div>
+        Claude Desktop (Cowork) 설치 확인
+      </div>
+      <div class="check-item">
+        <div class="check-icon green">○</div>
+        각 부서별 필요한 서비스 권한 사전 확보 (Slack, Jira, Calendar 등)
+      </div>
+      <div class="check-item">
+        <div class="check-icon green">○</div>
+        실습용 샘플 데이터/파일 준비
+      </div>
+      <div class="check-item">
+        <div class="check-icon green">○</div>
+        보안/개인정보 가이드라인 문서 작성
+      </div>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <strong>🔑 핵심 메시지:</strong> "AI가 내 일을 빼앗는다"가 아니라 "내가 AI를 부리는 것" — 이 프레이밍을 강의 전체에 걸쳐 일관되게 유지하는 것이 중요합니다.
+  </div>
+</div>
+
+<footer>
+  Vigloo AI Agent 학습 가이드 · 2026
+</footer>
+
+<!-- Smooth scroll & active nav -->
+<script>
+  document.querySelectorAll('nav a:not(.logo)').forEach(link => {
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      const id = link.getAttribute('href').substring(1);
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.history.pushState(null, '', '#' + id);
+      }
+    });
+  });
+
+  window.addEventListener('scroll', () => {
+    const sections = ['phase1','phase2','roles','schedule','tips'];
+    let current = '';
+    sections.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.getBoundingClientRect().top <= 120) current = id;
+    });
+    document.querySelectorAll('nav a:not(.logo)').forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  });
+</script>
+
+</body>
+</html>
